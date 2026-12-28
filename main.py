@@ -1,118 +1,90 @@
 
 import cv2
-import face_recognition
 import os
 
-# Load the Haar Cascade face detector
+# Load the face detection classifier
 face_cascade = cv2.CascadeClassifier(
-    cv2.data.haarcascades +
-    "haarcascade_frontalface_default.xml"
+    cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
 )
 
-known_encodings = []
-known_names = []
+# Load registered face images
+recognizer = cv2.face.LBPHFaceRecognizer_create()
 
-# Load registered faces
-def load_known_faces():
-    folder = "known_faces"
+known_faces = "known_faces"
+faces = []
+labels = []
+names = {}
 
-    if not os.path.exists(folder):
-        os.makedirs(folder)
-        print("No registered faces found.")
-        return
+label_id = 0
 
-    for filename in os.listdir(folder):
-        if filename.lower().endswith((".jpg", ".jpeg", ".png")):
-            path = os.path.join(folder, filename)
+for person in os.listdir(known_faces):
+    person_path = os.path.join(known_faces, person)
 
-            image = face_recognition.load_image_file(path)
-            encodings = face_recognition.face_encodings(image)
+    if not os.path.isdir(person_path):
+        continue
 
-            if encodings:
-                known_encodings.append(encodings[0])
-                known_names.append(os.path.splitext(filename)[0])
-                print("Loaded:", filename)
+    names[label_id] = person
 
-# Start face detection and recognition
-def start_camera():
-    camera = cv2.VideoCapture(0)
+    for image_name in os.listdir(person_path):
+        image_path = os.path.join(person_path, image_name)
+        image = cv2.imread(image_path, cv2.IMREAD_GRAYSCALE)
 
-    if not camera.isOpened():
-        print("Error: Cannot access webcam.")
-        return
+        if image is None:
+            continue
 
-    print("Face detection started. Press Q to quit.")
+        detected = face_cascade.detectMultiScale(image, 1.3, 5)
 
-    while True:
-        success, frame = camera.read()
+        if len(detected) > 0:
+            x, y, w, h = detected[0]
+            faces.append(image[y:y+h, x:x+w])
+            labels.append(label_id)
 
-        if not success:
-            print("Unable to read camera.")
-            break
+    label_id += 1
 
-        gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+if not faces:
+    print("No registered faces found. Register a face first.")
+    exit()
 
-        faces = face_cascade.detectMultiScale(
-            gray,
-            scaleFactor=1.1,
-            minNeighbors=5,
-            minSize=(40, 40)
-        )
+# Train the face recognition model
+recognizer.train(faces, __import__("numpy").array(labels))
 
-        rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+# Start webcam
+camera = cv2.VideoCapture(0)
 
-        for (x, y, w, h) in faces:
-            location = (y, x + w, y + h, x)
+if not camera.isOpened():
+    print("Camera not found.")
+    exit()
 
-            encodings = face_recognition.face_encodings(
-                rgb_frame,
-                known_face_locations=[location]
-            )
+print("Face Recognition Started. Press ESC to exit.")
 
+while True:
+    success, frame = camera.read()
+
+    if not success:
+        break
+
+    gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+    detected_faces = face_cascade.detectMultiScale(gray, 1.3, 5)
+
+    for (x, y, w, h) in detected_faces:
+        face = gray[y:y+h, x:x+w]
+        label, confidence = recognizer.predict(face)
+
+        if confidence < 70 and label in names:
+            name = names[label]
+        else:
             name = "Unknown"
 
-            if encodings and known_encodings:
-                matches = face_recognition.compare_faces(
-                    known_encodings,
-                    encodings[0],
-                    tolerance=0.5
-                )
+        cv2.rectangle(frame, (x, y), (x+w, y+h), (0, 255, 0), 2)
+        cv2.putText(
+            frame, name, (x, y-10),
+            cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2
+        )
 
-                distances = face_recognition.face_distance(
-                    known_encodings,
-                    encodings[0]
-                )
+    cv2.imshow("Face Detection and Recognition", frame)
 
-                best_match = distances.argmin()
+    if cv2.waitKey(1) & 0xFF == 27:
+        break
 
-                if matches[best_match]:
-                    name = known_names[best_match]
-
-            color = (0, 255, 0) if name != "Unknown" else (0, 0, 255)
-
-            cv2.rectangle(
-                frame, (x, y), (x + w, y + h), color, 2
-            )
-
-            cv2.putText(
-                frame,
-                name,
-                (x, y - 10),
-                cv2.FONT_HERSHEY_SIMPLEX,
-                0.8,
-                color,
-                2
-            )
-
-        cv2.imshow("Face Detection and Recognition", frame)
-
-        if cv2.waitKey(1) & 0xFF == ord("q"):
-            break
-
-    camera.release()
-    cv2.destroyAllWindows()
-
-
-if __name__ == "__main__":
-    load_known_faces()
-    start_camera()
+camera.release()
+cv2.destroyAllWindows()
