@@ -1,68 +1,64 @@
 
-# Face Detection & Recognition System
+# Face Detection and Recognition System
 
-## About the Project
-This project is a Python-based face detection and recognition system developed using OpenCV and the face_recognition library.
-
-It detects human faces through a webcam, identifies registered people, and displays their names using bounding boxes.
+## Project Overview
+This project is a Python-based face detection and recognition system developed using OpenCV. It detects human faces through a webcam and identifies registered people.
 
 ## Features
-- Real-time face detection using a webcam.
-- Face detection using Haar Cascade classifiers.
-- Face registration using camera capture.
-- Face recognition using facial feature encodings.
-- Identity labels for recognized faces.
-- Unknown label for unregistered faces.
+- Detects faces using Haar Cascade.
+- Registers faces using webcam images.
+- Recognizes registered people.
+- Displays real-time bounding boxes and identity labels.
+- Labels unrecognized faces as Unknown.
 
 ## Technologies Used
 - Python
 - OpenCV
-- face_recognition
 - NumPy
+- Haar Cascade Classifier
+- LBPH Face Recognizer
 
 ## Project Structure
+
 Face-Detection-and-Recognition/
 - main.py
 - register_faces.py
 - requirements.txt
-- .gitignore
 - known_faces/
+- README.md
+- .gitignore
 
 ## Installation
 
-Install the required libraries:
+Install Python and required libraries:
 
-pip install -r requirements.txt
+    pip install -r requirements.txt
 
 ## How to Run
 
 ### 1. Register a Face
 
-Run:
+    python register_faces.py
 
-python register_faces.py
-
-Enter the person's name and press SPACE to capture the face.
+Enter the person's name and capture face images using SPACE.
 
 ### 2. Start Face Recognition
 
-Run:
+    python main.py
 
-python main.py
+The webcam will detect and recognize registered faces.
 
-The webcam will open and display detected faces with their identity labels.
-
-Press Q to close the application.
+Press ESC to close the application.
 
 ## How It Works
-1. The webcam captures live video.
-2. Haar Cascade detects facial regions.
-3. Facial feature encodings are generated.
-4. The encodings are compared with registered faces.
-5. The system displays the recognized person's name or Unknown.
+1. Haar Cascade detects faces in webcam frames.
+2. Face images are captured and stored for registration.
+3. LBPH trains on the registered face images.
+4. The system compares detected faces with registered faces.
+5. It displays the person's name or Unknown.
 
 ## Privacy
-Registered face images are stored locally and are not uploaded to the public repository. Only use images with permission.
+Only register faces with the person's permission. Registered face images are stored locally and excluded from GitHub.
 
 ## Author
-Developed as a Computer Vision project using Python.
+Nida Khan
