@@ -1,0 +1,6 @@
+known_faces/*
+!known_faces/README.md
+
+__pycache__/
+*.pyc
+.env
